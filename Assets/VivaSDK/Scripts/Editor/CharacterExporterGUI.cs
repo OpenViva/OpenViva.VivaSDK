@@ -6,10 +6,12 @@ public class CharacterExporterGUI : MonoBehaviour
 {
     public static void DrawExportWindow(CharacterExporter exporter)
     {
+        // Title
         GUILayout.Label("VivaSDK Character Exporter", EditorStyles.boldLabel);
         GUILayout.Label("Export your characters into a .viva file", EditorStyles.miniLabel);
         EditorGUILayout.Space(8);
 
+        // Char List
         EditorGUILayout.HelpBox("Auto-detects active characters with VivaDescriptor in the scene. \n"
             + "Click a character to select it, or use a custom one below.",
             MessageType.Info);
@@ -18,21 +20,22 @@ public class CharacterExporterGUI : MonoBehaviour
 
         EditorGUILayout.Space(8);
 
-        GUI.enabled = exporter.prefabToExport != null && !string.IsNullOrEmpty(exporter.bundleName);
-
-        GUIContent content = new GUIContent("Export", "Export the selected character to a .viva file.");
-        if (GUILayout.Button(content, EditorStyles.toolbarButton, GUILayout.Height(32)))
-        {
-            exporter.OnExportClicked();
-        }
-
-        GUI.enabled = true;
-
-        EditorGUILayout.Space(4);
+        // Manual Override Section
         EditorGUILayout.LabelField("Override (optional)", EditorStyles.miniBoldLabel);
         exporter.prefabToExport = (GameObject)EditorGUILayout.ObjectField(
             "Custom Prefab", exporter.prefabToExport, typeof(GameObject), true);
         exporter.bundleName = EditorGUILayout.TextField("Bundle Name", exporter.bundleName);
+
+        EditorGUILayout.Space(4);
+
+        // Export Button
+        GUI.enabled = exporter.prefabToExport != null && !string.IsNullOrEmpty(exporter.bundleName);
+
+        GUIContent content = new("Export", "Export the selected character to a .viva file.");
+        if (GUILayout.Button(content, EditorStyles.toolbarButton, GUILayout.Height(36)))
+        {
+            exporter.OnExportClicked();
+        }
 
         GUI.enabled = true;
     }
@@ -55,13 +58,32 @@ public class CharacterExporterGUI : MonoBehaviour
             VivaDescriptor descriptor = character.descriptor;
             bool isHeadSet = descriptor.HeadBone != null;
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            bool isCurrentSelection = exporter.prefabToExport == go;
+
+            using (new EditorGUILayout.HorizontalScope(isCurrentSelection 
+                ? new GUIStyle(EditorStyles.helpBox) { border = new RectOffset(1,1,1,1), padding = new RectOffset(4,4,4,4) } 
+                : EditorStyles.helpBox))
             {
+                // Highlight background for selected char
+                if (isCurrentSelection)
+                {
+                    Rect rect = GUILayoutUtility.GetLastRect();
+                    if (rect.height > 0)
+                    {
+                        EditorGUI.DrawRect(rect, new Color(0.15f, 0.4f, 0.8f, .25f));
+                    }
+                }
+
                 // Head bone status dot
                 string dotText = "\u25CF";
                 Color dotColor = isHeadSet ? new Color32(80, 220, 80, 255) : new Color32(220, 160, 40, 255);
                 GUIContent dotContent = new(dotText, $"HeadBone: {(isHeadSet ? "OK" : "MISSING")}");
                 GUILayout.Label(dotContent, new GUIStyle(EditorStyles.label) { fontSize = 10, normal = new GUIStyleState() { textColor = dotColor } }, GUILayout.Width(16));
+
+                if (isCurrentSelection)
+                {
+                    GUILayout.Label("[->]", EditorStyles.boldLabel);
+                }
 
                 // Char name
                 string label = $"{descriptor.Name} ({go.name})";
