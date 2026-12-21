@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -5,27 +6,97 @@ public class CharacterExporterGUI : MonoBehaviour
 {
     public static void DrawExportWindow(CharacterExporter exporter)
     {
-        GUILayout.Label("Export Character (.viva + .bundle)", EditorStyles.boldLabel);
+        GUILayout.Label("VivaSDK Character Exporter", EditorStyles.boldLabel);
+        GUILayout.Label("Export your characters into a .viva file", EditorStyles.miniLabel);
+        EditorGUILayout.Space(8);
 
-        EditorGUILayout.Space();
+        EditorGUILayout.HelpBox("Auto-detects active characters with VivaDescriptor in the scene. \n"
+            + "Click a character to select it, or use a custom one below.",
+            MessageType.Info);
 
-        EditorGUILayout.HelpBox(
-            "Viva Format Usage\n" +
-            "Exported characters will be turned into a pair of .viva and .bundle files containing script metadata and models.\n" +
-            "Only whitelisted scripts will be exported!",
-            MessageType.Info
-        );
+        DrawCharacterList(exporter);
 
-        EditorGUILayout.Space();
-
-        exporter.prefabToExport = (GameObject)EditorGUILayout.ObjectField("Your Chracter", exporter.prefabToExport, typeof(GameObject), true);
-        exporter.bundleName = EditorGUILayout.TextField("Character File Name", exporter.bundleName);
+        EditorGUILayout.Space(8);
 
         GUI.enabled = exporter.prefabToExport != null && !string.IsNullOrEmpty(exporter.bundleName);
-        if (GUILayout.Button("Export"))
+
+        GUIContent content = new GUIContent("Export", "Export the selected character to a .viva file.");
+        if (GUILayout.Button(content, EditorStyles.toolbarButton, GUILayout.Height(32)))
         {
             exporter.OnExportClicked();
         }
+
         GUI.enabled = true;
+
+        EditorGUILayout.Space(4);
+        EditorGUILayout.LabelField("Override (optional)", EditorStyles.miniBoldLabel);
+        exporter.prefabToExport = (GameObject)EditorGUILayout.ObjectField(
+            "Custom Prefab", exporter.prefabToExport, typeof(GameObject), true);
+        exporter.bundleName = EditorGUILayout.TextField("Bundle Name", exporter.bundleName);
+
+        GUI.enabled = true;
+    }
+
+    private static void DrawCharacterList(CharacterExporter exporter)
+    {
+        List<(GameObject go, VivaDescriptor descriptor)> characters = FindCharactersInScene();
+
+        if (characters.Count == 0)
+        {
+            EditorGUILayout.LabelField("No characters with VivaDescriptor found in the scene!", EditorStyles.miniLabel);
+            return;
+        }
+
+        GUILayout.Label("Scene Characters", EditorStyles.miniBoldLabel);
+
+        foreach (var character in characters)
+        {
+            GameObject go = character.go;
+            VivaDescriptor descriptor = character.descriptor;
+            bool isHeadSet = descriptor.HeadBone != null;
+
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            {
+                // Head bone status dot
+                string dotText = "\u25CF";
+                Color dotColor = isHeadSet ? new Color32(80, 220, 80, 255) : new Color32(220, 160, 40, 255);
+                GUIContent dotContent = new(dotText, $"HeadBone: {(isHeadSet ? "OK" : "MISSING")}");
+                GUILayout.Label(dotContent, new GUIStyle(EditorStyles.label) { fontSize = 10, normal = new GUIStyleState() { textColor = dotColor } }, GUILayout.Width(16));
+
+                // Char name
+                string label = $"{descriptor.Name} ({go.name})";
+                string tooltip = $"Author: {descriptor.AuthorName}\nVersion: {descriptor.Version}";
+                if (GUILayout.Button(new GUIContent(label, tooltip), EditorStyles.label))
+                {
+                    exporter.prefabToExport = go;
+                    exporter.bundleName = go.name;
+                }
+
+                GUILayout.FlexibleSpace();
+
+                if (GUILayout.Button("\u21E9 Export", EditorStyles.miniButton, GUILayout.Width(80)))
+                {
+                    exporter.prefabToExport = go;
+                    exporter.bundleName = go.name;
+                    exporter.OnExportClicked();
+                }
+            }
+
+            EditorGUILayout.Space(2);
+        }
+    }
+
+    private static List<(GameObject go, VivaDescriptor descriptor)> FindCharactersInScene()
+    {
+        VivaDescriptor[] descriptors = Object.FindObjectsByType<VivaDescriptor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        List<(GameObject, VivaDescriptor)> result = new();
+        foreach (var d in descriptors)
+        {
+            if (d.gameObject.activeInHierarchy)
+            {
+                result.Add((d.gameObject, d));
+            }
+        }
+        return result;
     }
 }

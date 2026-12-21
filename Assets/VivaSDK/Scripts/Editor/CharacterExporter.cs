@@ -10,6 +10,8 @@ public class CharacterExporter : EditorWindow
     public GameObject prefabToExport;
     public string bundleName = "char";
 
+    public int _selectedIndex = -1;
+
     [MenuItem("VivaSDK/Character Exporter")]
     public static void ShowWindow()
     {
