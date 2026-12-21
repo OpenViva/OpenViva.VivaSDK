@@ -60,25 +60,38 @@ public class CharacterExporterGUI : MonoBehaviour
 
             bool isCurrentSelection = exporter.prefabToExport == go;
 
-            using (new EditorGUILayout.HorizontalScope(isCurrentSelection 
-                ? new GUIStyle(EditorStyles.helpBox) { border = new RectOffset(1,1,1,1), padding = new RectOffset(4,4,4,4) } 
-                : EditorStyles.helpBox))
+            if (!isCurrentSelection && exporter.prefabToExport == null && characters.IndexOf(character) == 0)
             {
-                // Highlight background for selected char
-                if (isCurrentSelection)
-                {
-                    Rect rect = GUILayoutUtility.GetLastRect();
-                    if (rect.height > 0)
-                    {
-                        EditorGUI.DrawRect(rect, new Color(0.15f, 0.4f, 0.8f, .25f));
-                    }
-                }
+                exporter.prefabToExport = go;
+                exporter.bundleName = go.name;
+                isCurrentSelection = true;
+            }
 
+            Rect rowRect = EditorGUILayout.BeginHorizontal(
+                isCurrentSelection
+                ? new GUIStyle(EditorStyles.toolbar) { padding = new RectOffset(6, 6, 3, 3) }
+                : EditorStyles.toolbar);
+
+            if (isCurrentSelection)
+            {
+                EditorGUI.DrawRect(rowRect, new Color(0.15f, 0.4f, 0.8f, .25f));
+            }
+
+            GUILayout.BeginHorizontal();
+            {
                 // Head bone status dot
                 string dotText = "\u25CF";
-                Color dotColor = isHeadSet ? new Color32(80, 220, 80, 255) : new Color32(220, 160, 40, 255);
+                Color dotColor = isHeadSet 
+                    ? new Color32(80, 220, 80, 255) 
+                    : new Color32(220, 160, 40, 255);
+
                 GUIContent dotContent = new(dotText, $"HeadBone: {(isHeadSet ? "OK" : "MISSING")}");
-                GUILayout.Label(dotContent, new GUIStyle(EditorStyles.label) { fontSize = 10, normal = new GUIStyleState() { textColor = dotColor } }, GUILayout.Width(16));
+                GUILayout.Label(dotContent, 
+                    new GUIStyle(EditorStyles.label) 
+                    { 
+                        fontSize = 10, 
+                        normal = new GUIStyleState() { textColor = dotColor } 
+                    }, GUILayout.Width(16));
 
                 if (isCurrentSelection)
                 {
@@ -96,6 +109,7 @@ public class CharacterExporterGUI : MonoBehaviour
 
                 GUILayout.FlexibleSpace();
 
+                // Quick Export button
                 if (GUILayout.Button("\u21E9 Export", EditorStyles.miniButton, GUILayout.Width(80)))
                 {
                     exporter.prefabToExport = go;
@@ -104,6 +118,9 @@ public class CharacterExporterGUI : MonoBehaviour
                 }
             }
 
+            GUILayout.EndHorizontal();
+
+            EditorGUILayout.EndHorizontal();
             EditorGUILayout.Space(2);
         }
     }
