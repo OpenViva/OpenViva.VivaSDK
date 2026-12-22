@@ -43,6 +43,9 @@ public class VivaDescriptor : MonoBehaviour
     [Tooltip("Custom color for UI highlighting")]
     public Color CustomColor = Color.orange;
 
+    [SerializeField] private Texture2D thumbnail;
+    public Texture2D Thumbnail => thumbnail;
+
     // Aux
     [Header("Unused Values")]
     public int Aux1;
